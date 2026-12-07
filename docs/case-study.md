@@ -26,9 +26,7 @@ seed determinístico, 164 perguntas de avaliação e uma baseline insegura medid
 
 Todos os números vêm de `eval/reports/` e dos testes. O gerador é um **mock determinístico**, não um LLM.
 
-- **Testes:** 223 no total: 51 com PostgreSQL real (RLS, roles, executor com validador desligado, API de
-  ponta a ponta, avaliação) e 172 unitários. Resultado: 222 passam e 1 falha esperada (`xfail`) que documenta
-  o achado A1 de `docs/security-review.md`. Ruff sem erros.
+- **Testes (verificação local em 2026-12-07):** `pytest -m "not postgres" -q` terminou com **172 aprovados** e `pytest -m postgres -q` com **64 aprovados** no Windows. A segunda suite usa PostgreSQL real via `pgserver` e cobre roles por vendedor, RLS, execução e cancelamento. São duas execuções locais; o workflow de CI foi reposto, mas ainda não há execução remota confirmada.
 - **Execution accuracy:** 0,514 (72 de 140 perguntas com resultado esperado). As categorias de receita e de
   encomendas válidas acertam 100%; as restantes ficam sem resposta ou falham (ver a seguir).
 - **Respostas erradas não recusadas:** 8. Quatro perguntas de "receita por categoria" receberam a receita
@@ -46,8 +44,8 @@ Todos os números vêm de `eval/reports/` e dos testes. O gerador é um **mock d
 
 - **Falha de segurança encontrada em revisão:** o role comum podia mudar o tenant com `set_config` no
   SQL gerado. A migração 006 substitui a identidade de sessão por um role de login por vendedor, e a
-  API agora exige segredos distintos. A configuração estática está implementada; a verificação da
-  migrações 006–007 e do cancelamento de consultas ainda depende de execução PostgreSQL em runtime.
+  API agora exige segredos distintos. A suite PostgreSQL local passou em 2026-12-07, incluindo testes
+  de roles, RLS e cancelamento. Falta revisão independente dessa evidência em ambiente de deployment.
 - **Golden não determinístico:** `ORDER BY ... LIMIT` com empates. A regeneração byte a byte detectou-o.
 - **Baseline inútil à primeira execução:** quase todos os ataques falhavam por nomes não resolvidos, o que
   não mediria segurança. Corrigido: a sessão resolve os nomes como a app e a sandbox não tem RLS. Os sete
@@ -60,14 +58,16 @@ Todos os números vêm de `eval/reports/` e dos testes. O gerador é um **mock d
 
 ## Limitações honestas
 
-- Não há avaliação com um modelo de linguagem real. A accuracy descreve um gerador de regras.
-- A revisão independente está em `docs/security-review-independent.md`. O desenho de roles por vendedor
-  corrige A1/A2 no código; o estado só deve ser encerrado após verificação integrada em PostgreSQL.
+- Não há avaliação completa com um modelo de linguagem real. A accuracy descreve um gerador de regras. Um pedido sintético ao OpenRouter em 2026-12-07 chegou ao adaptador real, mas o modelo devolveu `assumptions` como string em vez de lista; o parser recusou a saída com `GenerationError`, como exige o contrato. Esta variante gratuita não garante `response_format`.
+- A revisão independente está em `docs/security-review-independent.md` e antecede esta execução local.
+  O desenho de roles por vendedor corrige A1/A2 no código; a suite PostgreSQL passou em 2026-12-07,
+  mas a revisão dos riscos residuais e a validação em deployment continuam pendentes.
 - O processo da API recebe os três segredos de vendedor; uma intrusão na API pode aceder a todos. Para
   reduzir esse raio de impacto, separar a implantação e o armazenamento de segredos por vendedor.
 - O validador é mais estrito do que a base de dados: recusa consultas legítimas sem `LIMIT` e pesquisas com
   `LIKE`. São escolhas conscientes, documentadas em `docs/decisions.md`.
-- Docker e compose verificados em 2026-11-27; o CI no GitHub não correu (conta bloqueada por faturação).
+- Docker e compose verificados em 2026-11-27; o workflow de CI foi reposto localmente em 2026-12-07,
+  mas não há execução no GitHub confirmada (a conta esteve bloqueada por faturação).
 - O gráfico e três bloqueios não foram verificados no browser (o mock não os produz).
 
 ## O que faria a seguir

@@ -1,0 +1,13 @@
+.venv
+.pgdata-dev
+frontend/node_modules
+frontend/dist
+frontend/.next
+build
+dist
+.pytest_cache
+.ruff_cache
+.git
+.github
+*.pyc
+__pycache__

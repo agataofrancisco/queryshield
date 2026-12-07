@@ -36,3 +36,6 @@ dist/
 # Ferramentas locais
 .claude/launch.json
 .claude-flow/
+
+.vercel
+.env*

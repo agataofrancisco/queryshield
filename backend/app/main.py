@@ -17,6 +17,7 @@ from backend.app.api.routes_query import router as query_router
 from backend.app.api.routes_schema import router as schema_router
 from backend.app.config import ConfigError, Settings
 from backend.app.execution.executor import SellerExecutors
+from backend.app.execution.demo import DemoExecutor
 from backend.app.generation.mock import MockGenerator
 from backend.app.generation.openai_provider import OpenAICompatibleGenerator
 from backend.app.history.store import HistoryStore
@@ -70,7 +71,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             seller_passwords=settings.seller_passwords,
         )
         if settings.reader_dsn_template
-        else None
+        else DemoExecutor() if settings.demo_mode else None
     )
     app.add_middleware(
         CORSMiddleware,
